@@ -28,18 +28,31 @@ class GamePhaseOutcome:
     Attributes:
         new_phase (GamePhase): The new phase after the transition.
         deaths (list[Player]): List of players who died because of the phase transition.
+        removed_players (list[Player]): List of players who were removed from the game.
         accused_player (Player | None): The player who was accused during the day accusing phase, if applicable.
         night_actions (list[NightActionResult]): List of night action results.
     """
 
-    def __init__(self, new_phase: GamePhase, deaths: list[Player] = [], accused_player: Player | None = None, night_actions: list[NightActionResult] = []):
+    def __init__(self, new_phase: GamePhase, deaths: list[Player] = [], removed_players: list[Player] = [], accused_player: Player | None = None, night_actions: list[NightActionResult] = []):
         self.new_phase: GamePhase = new_phase
-        self.deaths: list[Player] = deaths
+        self._deaths: list[Player] = deaths
+        self._removed_players: list[Player] = removed_players
         self._accused_player: Player | None = accused_player
         self._night_actions: list[NightActionResult] = night_actions
+        
+    @property
+    def deaths(self) -> list[Player]:
+        return self._deaths.copy()
+
+    @property
+    def removed_players(self) -> list[Player]:
+        return self._removed_players.copy()
 
     def someone_died(self) -> bool:
         return len(self.deaths) > 0
+    
+    def someone_was_removed(self) -> bool:
+        return len(self.removed_players) > 0
 
     def get_accused_player(self) -> Player | None:
         return self._accused_player
@@ -54,6 +67,7 @@ class GamePhaseOutcomeBuilder:
     def __init__(self):
         self._new_phase: GamePhase | None = None
         self._deaths: list[Player] = []
+        self._removed_players: list[Player] = []
         self._accused_player: Player | None = None
         self._night_actions: list[NightActionResult] = []
 
@@ -75,6 +89,16 @@ class GamePhaseOutcomeBuilder:
             GamePhaseOutcomeBuilder: The builder instance for chaining.
         """
         self._deaths.append(player)
+        return self
+
+    def add_removed_player(self, player: Player) -> "GamePhaseOutcomeBuilder":
+        """Adds a player to the list of removed players for the GamePhaseOutcome being built.
+        Args:
+            player (Player): The player who was removed.
+        Returns:
+            GamePhaseOutcomeBuilder: The builder instance for chaining.
+        """
+        self._removed_players.append(player)
         return self
 
     def set_accused_player(self, player: Player) -> "GamePhaseOutcomeBuilder":
@@ -107,6 +131,7 @@ class GamePhaseOutcomeBuilder:
         return GamePhaseOutcome(
             new_phase=self._new_phase,
             deaths=self._deaths,
+            removed_players=self._removed_players,
             accused_player=self._accused_player,
             night_actions=self._night_actions
         )
@@ -115,6 +140,7 @@ class GamePhaseOutcomeBuilder:
         """Resets the builder to its initial state."""
         self._new_phase = None
         self._deaths = []
+        self._removed_players = []
         self._accused_player = None
         self._night_actions = []
 

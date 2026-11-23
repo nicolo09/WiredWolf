@@ -189,8 +189,9 @@ class Game:
                 # Get the most voted victim by werewolves (or None if tie/no votes)
                 victim = self.__get_most_voted_player(self._game_info.werewolves_votes)
 
-                if victim is not None and victim.is_alive() and victim.status != Status.PROTECTED:
-                    victim.status = Status.DEAD
+                if victim is not None and victim.status != Status.PROTECTED:
+                    if victim.is_alive():
+                        victim.status = Status.DEAD
                     self._phase_outcome_builder.add_death(victim)
 
                 self._game_info.reset_actions()
@@ -298,12 +299,13 @@ class Game:
 
         self._game_info.handle_ballot_vote(voter, vote)
 
-    def kill_player(self, player_id: str) -> GamePhase: #TODO: this method must be called AFTER calling advance_phase of the snapshot, otherwise valid actions would be removed
+    def kill_player(self, player_id: str) -> GamePhase:
         """
         Kills a player in any moment of the game and cancels any action performed by that player in the current phase.
         How the elimination is handled is defined by the GameInfo object.
 
-        Should only be used by the game controller to remove a player from the game.
+        Should be used to remove a player DURING the game, not to remove a player after restoring
+        a game from a snapshot.
         Args:
             player_id: ID of the player to kill.
 
@@ -334,13 +336,14 @@ class Game:
             if game_over:
                 self._phase = game_over
                 
-        self._phase_outcome_builder.add_death(player)
+        self._phase_outcome_builder.add_removed_player(player)
         return self._phase
     
     def set_player_as_dead(self, player_id: str) -> None:
         """
         Sets a player's status to DEAD, but doesn't cancel any actions performed by that player in the current phase.
 
+        Should be used to remove a player after restoring a game from a snapshot, not to remove a player during a game.
         Args:
             player_id (str): The ID of the player to set as dead.
 
@@ -354,7 +357,7 @@ class Game:
 
         if player.is_alive():
             player.status = Status.REMOVED
-            self._phase_outcome_builder.add_death(player)
+        self._phase_outcome_builder.add_removed_player(player)
 
     def __get_player_from_id(self, player_id: str) -> Player | None:
         """
