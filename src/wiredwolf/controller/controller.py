@@ -412,6 +412,8 @@ class GameController(Recoverable):
                                 )
                     case GamePhase.DAY_ACCUSING:
                         if self._game_status is not None:
+                            if message.is_resumed:
+                                self._event_sender.end_night(self._game_status.day_count)
                             votable_peers = [
                                 Peer(player.name, player.id)
                                 for player in self._game_status.players
