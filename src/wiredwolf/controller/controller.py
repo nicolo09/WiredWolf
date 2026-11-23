@@ -383,22 +383,11 @@ class GameController(Recoverable):
                 victims: list[Player] = []
                 
                 if message.outcome.someone_died():
-                    for player in message.outcome.deaths:
-                        if player.status is Status.REMOVED:
-                            disconnections.append(player)
-                        elif player.status is Status.DEAD:
-                            victims.append(player)
-                        else:
-                            self._logger.error(
-                                "Player %s has an unexpected status: %s",
-                                player.name,
-                                player.status,
-                            )
-                            
-                if disconnections:
-                    self._logger.info("A player has died due to disconnection in this phase.")
-                    for player in disconnections:
-                        self._event_sender.display_chat_message(f"{player.name} has disconnected.")
+                    victims = message.outcome.deaths.copy()
+                if message.outcome.someone_was_removed():
+                    self._logger.info("At least one player has died due to disconnection in this phase.")
+                    disconnections = message.outcome.removed_players.copy()
+                    
                 if self.my_self.uuid in [player.id for player in victims]:
                     self._event_sender.player_is_dead()
                 match message.outcome.new_phase:
@@ -447,11 +436,6 @@ class GameController(Recoverable):
                                     "Day ballot phase ended with an execution."
                                 )
                                 self._event_sender.message_player_executed(accused_player.name)
-                            elif accused_player in disconnections:
-                                self._logger.info(
-                                    "Day ballot phase ended with an execution due to disconnection."
-                                )
-                                self._event_sender.display_chat_message(f"{accused_player.name} was executed due to disconnection.")
                             else:
                                 self._logger.info(
                                     "Day ballot phase ended with no execution."
@@ -519,6 +503,13 @@ class GameController(Recoverable):
                             self._event_sender.villager_win()
                         elif message.outcome.new_phase == GamePhase.WEREWOLVES_VICTORY:
                             self._event_sender.werewolf_win()
+                # Show who disconnected
+                if disconnections:
+                    for player in disconnections:
+                        if player not in victims:
+                            self._event_sender.display_chat_message(f"{player.name} has disconnected.")
+                        else:
+                            self._event_sender.display_chat_message(f"{player.name} also disconnected after being killed.")
             case ChatMessage():
                 # Display the chat message
                 self._logger.info(
