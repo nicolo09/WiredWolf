@@ -187,6 +187,10 @@ class GameController(Recoverable):
         if self._game_status is None:
             self._logger.info("No game in progress. No need to recover connection.")
             await show_error_and_go_home("Connection lost. No game in progress.")
+            try:
+                self._lobby_browser.stop_lobby_browser()
+            except RuntimeError as e:
+                self._logger.warning("Failed to stop lobby browser: %s", e)
             return
         # If the game has ended, do not attempt to recover the connection
         if self._game_status.phase in [

@@ -275,6 +275,7 @@ class TcpMdnsLobbyBrowser(LobbyBrowser):
         if self._browser:
             self._browser.cancel()
             self._browser = None
+            self._found_lobbies: dict[str, LobbyInfo] = {} # Clear the found lobbies when stopping the browser
         else:
             raise RuntimeError("Lobby browser is not running.")
 
