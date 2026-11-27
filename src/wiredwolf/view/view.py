@@ -743,10 +743,10 @@ class WaitingLobbyScreen(AbstractScreen):
                     #Remove user
                     self._delete_player(e.user)
             if isinstance(e, ErrorType):
-                #If it's an error event, show error message
-                self.reset_screen() #Reset current screen for next time this is used
-                self._game_state_manager.error_screen_handler.set_error(e.title, e.message)
-                self._game_state_manager.change_screen(Screens.ERROR_SCREEN)
+                #If it's an error event, wait for lobby leave then go to error screen
+                self._game_state_manager.error_screen_handler.set_error(e.title, e.message)#Setting the error message for the error screen
+                leave_lobby=asyncio.create_task(self._controller.leave()) #Leave the lobby, since an error occurred
+                leave_lobby.add_done_callback(self._wait_leave_lobby_error)
                     
     def _add_player(self, user:Peer)->None:
         """Add a connected player username to the panel"""
@@ -784,6 +784,12 @@ class WaitingLobbyScreen(AbstractScreen):
             if elem[1]!=user:
                 #Re-add all users except the one to delete
                 self._add_player(elem[1])
+
+    def _wait_leave_lobby_error(self, future: Future[None])->None:
+            """Await the leave lobby task to finish, then go to error screen"""
+            #Go to error screen
+            self.reset_screen() #Reset current screen for next time this is used
+            self._game_state_manager.change_screen(Screens.ERROR_SCREEN)
     
     def reset_screen(self) -> None:
         #Reset lobby name
