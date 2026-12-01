@@ -2,7 +2,7 @@ import unittest
 from wiredwolf.model.game import Game
 from wiredwolf.model.game_phases import GamePhase, GamePhaseOutcome
 from wiredwolf.model.player import Player, Status
-from tests.model.game_test import populate_players, get_index_by_name, create_game_info
+from tests.model.game_test import populate_players, get_player_by_name, create_game_info
 
 
 class GamePhaseTest(unittest.TestCase):
@@ -83,7 +83,7 @@ class GamePhaseTest(unittest.TestCase):
 
     def test_skip_ballot_accused_killed(self):
 
-        bob_index = get_index_by_name(self.players, "Bob")
+        bob = get_player_by_name(self.players, "Bob")
 
         self.game.advance_phase()
         self.game.accuse_player("Alice", "Bob")
@@ -94,4 +94,4 @@ class GamePhaseTest(unittest.TestCase):
         self.game.ballot_vote("Frank", False)
         self.game.kill_player("Bob")
         self.assertEqual(self.game.phase, GamePhase.NIGHT)
-        self.assertEqual(self.game.players[bob_index].status, Status.REMOVED)
+        self.assertEqual(bob.status, Status.REMOVED)

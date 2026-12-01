@@ -27,16 +27,14 @@ def populate_players() -> list[Player]:
 def create_game_info() -> AbstractGameInfo:
     return GameInfoBuilder.new().with_roles({BasicRole.CLAIRVOYANT, BasicRole.MEDIUM, BasicRole.ESCORT}).build()
 
-#FIXME: remove and make it better
-def get_index_by_name(players: list[Player], name: str) -> int:
+def get_player_by_name(players: list[Player], name: str) -> Player:
     """
-    Helper function to get the index of a player by their name.
+    Helper function to get a player by their name.
     """
-    for index, player in enumerate(players):
+    for player in players:
         if player.name == name:
-            return index
+            return player
     raise ValueError(f"Player with name {name} not found.")
-
 
 class GameInfoTest(unittest.TestCase):
 
@@ -113,13 +111,13 @@ class GameStatusTest(unittest.TestCase):
         test_players = populate_players()
         test_game_info: AbstractGameInfo = create_game_info()
 
-        test_players[get_index_by_name(test_players, "Alice")].status = (
+        get_player_by_name(test_players, "Alice").status = (
             Status.REMOVED
         )
-        test_players[get_index_by_name(test_players, "Bob")].status = Status.REMOVED
+        get_player_by_name(test_players, "Bob").status = Status.REMOVED
 
-        escort: Player = test_players[get_index_by_name(test_players, "Charlie")]
-        medium: Player = test_players[get_index_by_name(test_players, "Eve")]
+        escort: Player = get_player_by_name(test_players, "Charlie")
+        medium: Player = get_player_by_name(test_players, "Eve")
 
         result = test_game_info.handle_night_actions(escort, medium)
 
@@ -194,14 +192,13 @@ class GameStatusTest(unittest.TestCase):
             self.game.perform_night_action("Charlie", "Alice") # Escort protects Alice
             
             status: GameStatus = self.game.get_game_status()
-            #TODO: if possible serialize and deserialize the game status to ensure that it is consistent even after serialization
             new_game: Game = Game.from_game_status(status) # Previous game crashed, so recreate it
             
             new_game.advance_phase() # Day phase
             
             # Alice should be alive because she was protected by the Escort
             self.assertEqual(
-                new_game.players[get_index_by_name(new_game.players, "Alice")].status,
+                get_player_by_name(new_game.players, "Alice").status,
                 Status.ALIVE,
             )
 

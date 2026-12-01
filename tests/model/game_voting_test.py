@@ -3,7 +3,7 @@ from wiredwolf.model.game import Game
 from wiredwolf.model.game_phases import GamePhase, GamePhaseOutcome
 from wiredwolf.model.player import Status
 from wiredwolf.model.exceptions import *
-from tests.model.game_test import populate_players, get_index_by_name, create_game_info
+from tests.model.game_test import populate_players, get_player_by_name, create_game_info
 
 
 class GameVotingTest(unittest.TestCase):
@@ -32,13 +32,13 @@ class GameVotingTest(unittest.TestCase):
 
     def test_reset_vote(self):
 
-        alice_index = get_index_by_name(self.players, "Alice")
+        alice = get_player_by_name(self.players, "Alice")
 
         self.game.advance_phase()
         self.game.accuse_player("Bob", "Alice")
         self.game.kill_player("Alice")
         self.game.accuse_player("Bob", "Charlie")
-        self.assertEqual(self.game.players[alice_index].status, Status.REMOVED)
+        self.assertEqual(alice.status, Status.REMOVED)
         with self.assertRaises(InvalidActionError):
             self.game.accuse_player("Bob", "Eve")
 
@@ -55,7 +55,7 @@ class GameVotingTest(unittest.TestCase):
 
     def test_ballot_vote_approved(self):
 
-        bob_index = get_index_by_name(self.players, "Bob")
+        bob = get_player_by_name(self.players, "Bob")
 
         self.game.advance_phase()
         self.game.accuse_player("Alice", "Bob")
@@ -66,12 +66,12 @@ class GameVotingTest(unittest.TestCase):
         self.game.ballot_vote("Frank", False)
         outcome: GamePhaseOutcome = self.game.advance_phase()
         self.assertTrue(outcome.someone_died())
-        self.assertEqual(outcome.deaths[0], self.game.players[bob_index])
-        self.assertEqual(self.game.players[bob_index].status, Status.DEAD)
+        self.assertEqual(outcome.deaths[0], bob)
+        self.assertEqual(bob.status, Status.DEAD)
 
     def test_ballot_vote_rejected(self):
 
-        bob_index = get_index_by_name(self.players, "Bob")
+        bob = get_player_by_name(self.players, "Bob")
 
         self.game.advance_phase()
         self.game.accuse_player("Alice", "Bob")
@@ -80,4 +80,4 @@ class GameVotingTest(unittest.TestCase):
         self.game.ballot_vote("Grace", False)
         self.game.ballot_vote("Alice", True)
         self.game.advance_phase()
-        self.assertEqual(self.game.players[bob_index].status, Status.ALIVE)
+        self.assertEqual(bob.status, Status.ALIVE)
