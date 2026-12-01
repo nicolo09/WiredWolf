@@ -112,6 +112,7 @@ class GameInfoBuilder:
                     )
                 ]
 
+                # Check if the constructor has the expected number of parameters (min 2, max 3)
                 if len(constructor_params) < 2 or len(constructor_params) > 3:
                     self._logger.warning(f"Decorator class {decorator_class_name} found in module {module_name} requires {len(constructor_params)} arguments, but 2 or 3 are expected. Checking next module.")
                     continue

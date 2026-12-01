@@ -297,9 +297,6 @@ class GameInfoDecorator(AbstractGameInfo):
 
         Returns:
             set[Role]: The roles managed by this specific decorator.
-
-        Note:
-            This method must be implemented by all concrete decorator classes.
         """
 
     @abstractmethod

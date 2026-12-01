@@ -20,7 +20,6 @@ class GameStatus:
     day_count: int
 
 
-# TODO: revise documentation (remove at the end)
 class Game:
     """
     Represents the main game logic and state for a game of WiredWolf.
