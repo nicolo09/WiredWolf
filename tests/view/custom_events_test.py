@@ -25,12 +25,15 @@ class TestCustomEvents(unittest.TestCase):
         self.username_remove=UsersType(Peer("Luigi"), UsersType.s_action_remove)
         self.timeout=TimeOutType()
         self.timeout_action=TimeOutType(False)
-        self.chat_message=ChatMessageType("Mario:Hello!")
+        self.chat_message=ChatMessageType("Mario: Hello!")
         self.role=GameRoleType()
         self.error=ErrorType("A player disconnected", "Please wait while the player re-connects")
         self.end_error=EndErrorType()
         self.end_error_next_screen=EndErrorType(Screens.HOME)
         self.dead_player=DeadPlayerType()
+        self.event_set=[self.change_screen, self.discovered_lobby_add, self.discovered_lobby_remove, self.username_add, self.username_remove, 
+                        self.timeout, self.timeout_action, self.chat_message, self.role, self.error, self.end_error, self.end_error_next_screen, 
+                        self.dead_player]
 
     def test_custom_event_serialization(self)->None:
         """A custom event serialized and deserialized should be the same"""
@@ -51,7 +54,10 @@ class TestCustomEvents(unittest.TestCase):
     def test_custom_event_pygame(self)->None:
         """An event sent to the game loop should be parsed correctly"""
         events_received=0
-        total_events=13
+        total_events=len(self.event_set)
+        self.recived_events=[]
+        #Send all events
+        
         self.event_sender.send_event_to_screen(self.change_screen.next_screen)
         self.event_sender.send_event_new_lobby(self.discovered_lobby_add.lobby_info)
         self.event_sender.send_event_removed_lobby(self.discovered_lobby_remove.lobby_info)
@@ -66,35 +72,32 @@ class TestCustomEvents(unittest.TestCase):
         self.event_sender.send_event_end_error(self.end_error_next_screen.next_screen)
         self.event_sender.send_event_dead_player()
 
-        while events_received<total_events:
+        #Recive all events and check if they are the same as the ones sent
+        while len(self.recived_events)<total_events:
             for event in pygame.event.get():
                 if event.type==self.custom_event:
                     e=create_custom_event_from_dict(event.dict)
+                    self.recived_events.append(e)
                     if isinstance(e, ChangeScreenType):
                         self.assertEqual(e, self.change_screen)
-                        events_received=events_received+1
                     if isinstance(e, LobbyType):
                         if e.action==LobbyType.s_action_add:
                             self.assertEqual(e, self.discovered_lobby_add)
                             self.assertEqual(e.lobby_info, self.lobby_without_peers)
                             self.assertEqual(e.lobby_info, LobbyInfo(e.lobby_info.name, e.lobby_info.has_password, e.lobby_info.uuid, e.lobby_info.peers_number, e.lobby_info.max_peers))
-                            events_received=events_received+1
                         else:
                             if e.action==LobbyType.s_action_remove:
                                 self.assertEqual(e, self.discovered_lobby_remove)
                                 self.assertEqual(e.lobby_info, self.lobby_without_password)
                                 self.assertEqual(e.lobby_info, LobbyInfo(e.lobby_info.name, e.lobby_info.has_password, e.lobby_info.uuid, e.lobby_info.peers_number, e.lobby_info.max_peers))
-                                events_received=events_received+1
                             else:
                                 raise ValueError("Lobby type can only be add or remove")
                     if isinstance(e, UsersType):
                         if e.action==UsersType.s_action_add:
                             self.assertEqual(e, self.username_add)
-                            events_received=events_received+1
                         else:
                             if e.action==UsersType.s_action_remove:
                                 self.assertEqual(e, self.username_remove)
-                                events_received=events_received+1
                             else:
                                 raise ValueError("Users type can only be add or remove")
                     if isinstance(e, TimeOutType):
@@ -105,28 +108,23 @@ class TestCustomEvents(unittest.TestCase):
                         events_received=events_received+1
                     if isinstance(e, ChatMessageType):
                         self.assertEqual(e, self.chat_message) 
-                        events_received=events_received+1
                     if isinstance(e, GameRoleType):
                         self.assertEqual(e, self.role) 
-                        events_received=events_received+1
                     if isinstance(e, ErrorType):
                         self.assertEqual(e, self.error)
                         self.assertEqual(e.title, self.error.title)
                         self.assertEqual(e.message, self.error.message)
-                        events_received=events_received+1
                     if isinstance(e, EndErrorType):
                         if e.next_screen==Screens.NONE:
                             self.assertEqual(e, self.end_error)
-                            events_received=events_received+1
                         else:
                             self.assertEqual(e, self.end_error_next_screen)
-                            events_received=events_received+1
                     if isinstance(e, DeadPlayerType):
                         self.assertEqual(e, self.dead_player)
-                        events_received=events_received+1
 
         #Received all events
-        self.assertEqual(events_received, total_events)
+        self.assertEqual(self.event_set, self.recived_events)
+        self.assertEqual(len(self.event_set), len(self.recived_events))
 
     def test_custom_event_fail(self)->None:
         """Test parsing a wrong dictionary should throw an error"""
