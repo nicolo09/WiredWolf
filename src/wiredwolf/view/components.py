@@ -5,7 +5,7 @@ from collections.abc import Callable
 import copy
 
 from wiredwolf.view.constants import FontSize
-from wiredwolf.view.view_constants import *
+from wiredwolf.view.view_constants import BACKGROUND_COLOR, BORDER_RADIUS, TEXT_INPUT_BORDER_WIDTH, TEXT_INPUT_OFFSET, TEXT_COLOR, BUTTON_COLOR, BUTTON_HOVER_COLOR, BUTTON_DISABLED_COLOR
 
 class DrawableComponent(ABC):
     """A drawable component abstraction"""
@@ -89,7 +89,7 @@ class AbstractButton(DrawableComponent):
         self._text_surface=self._font.render(self._text, True, TEXT_COLOR) #renders the text
         self._text_rect=self._text_surface.get_rect(center=self._button_rect.center) #re-centers the text in the button
         #draws the button as a rectangle with rounded corners
-        pygame.draw.rect(screen, self._button_color, self._button_rect, border_radius=12) #border radius is for rounded corners
+        pygame.draw.rect(screen, self._button_color, self._button_rect, border_radius=BORDER_RADIUS) #border radius is for rounded corners
         screen.blit(self._text_surface, self._text_rect) #draws the rectangle on the given screen
         self._handle_button_click() #function that checks if the button has been pressed 
     
@@ -373,8 +373,9 @@ class TextField(DrawableComponent):
     def draw(self, screen: pygame.Surface) -> None:
         """Draws the text field on the given surface"""
         self._txt_surface=self._font.render(self._text, True, self._text_color)
-        screen.blit(self._txt_surface, (self._rect.x+5, self._rect.y+5)) #+5 to make it more centered in the rectangle outline
-        pygame.draw.rect(screen, self._current_color, self._rect, 2) #border width
+        #add offset to make it more centered in the rectangle outline
+        screen.blit(self._txt_surface, (self._rect.x+TEXT_INPUT_OFFSET, self._rect.y+TEXT_INPUT_OFFSET)) 
+        pygame.draw.rect(screen, self._current_color, self._rect, TEXT_INPUT_BORDER_WIDTH) #add some border width
 
     @property
     def size(self)->tuple[int, int]:

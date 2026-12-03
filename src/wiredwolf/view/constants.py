@@ -41,6 +41,7 @@ ROLE_DESCRIPTION_DICT:dict[Role, str]={
     BasicRole.MEDIUM: "Secretly learn if a dead player was good or bad when he was alive each night"
 }
 
+#Font sizes for pure pygame elements
 def h1Font()->pygame.font.Font:
     pygame.font.init()
     return pygame.font.Font(None, 35)
@@ -53,6 +54,7 @@ def h3Font()->pygame.font.Font:
     pygame.font.init()
     return pygame.font.Font(None, 25)
 
+#Easy way to get the font size from an enum
 class FontSize(Enum):
     H1=h1Font()
     H2=h2Font()

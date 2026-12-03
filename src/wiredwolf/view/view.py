@@ -5,14 +5,13 @@ import pygame_gui
 import tkinter
 from abc import ABC, abstractmethod
 from wiredwolf.controller.commons import Peer
-from wiredwolf.controller.connections.connections import TCPConnectionSuite
 from wiredwolf.controller.controller import GameController
 from wiredwolf.controller.lobbies import Lobby, LobbyInfo
 from wiredwolf.view.custom_events import ChangeScreenType, ChatMessageType, CustomEventSender, DeadPlayerType, EndErrorType, ErrorType, LobbyType, EventSender, GameRoleType, TimeOutType, UsersType, create_custom_event_from_dict
 from wiredwolf.view.components import CallbackButton, VContainer, HContainer, EnabledButton, Text, TextField, DrawableComponent
 from wiredwolf.view.constants import ROLE_DESCRIPTION_DICT, FontSize, Screens
 from functools import partial
-from wiredwolf.view.view_constants import AUTO_SIZING, HORIZONTAL_SPACE_FOR_SCROLLBAR, LOADING_BAR_HEIGHT, LOADING_BAR_WIDTH, MEDIUM_BTN_HEIGHT, MEDIUM_PANEL, ROLE_PANEL_X, ROLE_PANEL_Y, SMALL_PANEL, PANEL_Y, SINGLE_ELEMENT_DIV, SMALL_BTN_WIDTH, MEDIUM_ELEMENT_DIV, LARGE_ELEMENT_DIV, LARGE_BTN_WIDTH, LARGE_BTN_HEIGHT, MEDIUM_BTN_WIDTH, BACKGROUND_COLOR, SMALL_ELEMENT_DIV
+from wiredwolf.view.view_constants import AUTO_SIZING, HORIZONTAL_SPACE_FOR_SCROLLBAR, ICON_PATH, LOADING_BAR_HEIGHT, LOADING_BAR_WIDTH, MEDIUM_BTN_HEIGHT, MEDIUM_PANEL, ROLE_PANEL_X, ROLE_PANEL_Y, SMALL_PANEL, PANEL_Y, SINGLE_ELEMENT_DIV, SMALL_BTN_WIDTH, MEDIUM_ELEMENT_DIV, LARGE_ELEMENT_DIV, LARGE_BTN_WIDTH, LARGE_BTN_HEIGHT, MEDIUM_BTN_WIDTH, BACKGROUND_COLOR, SMALL_ELEMENT_DIV, THEME_PATH, WINDOW_STARTING_SIZE
 from pygame_gui.core.interfaces import IUIElementInterface
 from pygame_gui.core import UIElement
 from tkinter import messagebox
@@ -106,7 +105,8 @@ class PanelHandler():
         self._controller:GameController|None=None
         self._panel_dictionary:dict[Screens,list[tuple[UIElement, bool, bool, bool]]]={} #Can store both UiPanels and UiScrollingContainers
         #this dictionary stores all existing panels connected to the screen they are shown on
-        #list of (panels, always_on, enabled_even_for_dead, hidden_for_dead)->if always_on==true, panel is always displayed when screen is shown. Otherwise it stays hidden
+        #list of (panels, always_on, enabled_even_for_dead, hidden_for_dead)
+        #if always_on==true, panel is always displayed when screen is shown. Otherwise it stays hidden
         #if enabled_even_for_dead==true, panel is enabled even for dead players, otherwise it stays disabled
         #if hidden_for_dead==true, panel is hidden for dead players, otherwise it stays visible
         self._role_panel=RolePanel(self._gui_manager)
@@ -244,13 +244,13 @@ class View:
     """The main window for the Wiredwolf game"""
     def __init__(self)-> None:
         pygame.init() #initializes pygame modules
-        self._size=(640, 400) #default starting values
-        self._icon = pygame.image.load('resources/icon.png') #load image from file
+        self._size=WINDOW_STARTING_SIZE #default starting values
+        self._icon = pygame.image.load(ICON_PATH) #load image from file
         pygame.display.set_icon(self._icon) #set image as window icon
         self._display_screen = pygame.display.set_mode(self._size, pygame.RESIZABLE) #the window is resizable
         pygame.display.set_caption("Wiredwolf") #window title
         self._running = True
-        self._gui_manager=pygame_gui.UIManager(self._size, theme_path='resources/theme.json')
+        self._gui_manager=pygame_gui.UIManager(self._size, theme_path=THEME_PATH)
         self._global_state=GlobalState()
         self._panel_handler=PanelHandler(self._gui_manager)
         self._game_state_manager=GameStateManager(STARTING_SCREEN, self._panel_handler)
@@ -488,9 +488,9 @@ class NewLobbyScreen(AbstractScreen):
     def _create_input_panel(self)->None:
         self._panel=self._panel_handler.create_panel(self._screen_id, pygame.rect.Rect(0,-100,LARGE_BTN_WIDTH,LARGE_BTN_WIDTH*6), anchors={'centerx':'centerx', 'centery': 'centery'}, enabled_even_for_dead=True)
 
-        lobby_name=pygame_gui.elements.UILabel(pygame.rect.Rect(0,0,-1,-1), text="Insert the new lobby name", manager=self._gui_manager, container=self._panel, anchors={'centerx':'centerx', 'centery': 'centery'})
+        lobby_name=pygame_gui.elements.UILabel(pygame.rect.Rect(0,0,AUTO_SIZING,AUTO_SIZING), text="Insert the new lobby name", manager=self._gui_manager, container=self._panel, anchors={'centerx':'centerx', 'centery': 'centery'})
         self._field=pygame_gui.elements.UITextEntryLine(pygame.rect.Rect(0,MEDIUM_ELEMENT_DIV,LARGE_BTN_WIDTH, LARGE_BTN_HEIGHT), manager=self._gui_manager, container=self._panel, placeholder_text="", anchors={'centerx':'centerx', 'top_target': lobby_name})
-        password_text=pygame_gui.elements.UILabel(pygame.rect.Rect(0,MEDIUM_ELEMENT_DIV,-1,-1), text="Insert a password (optional)", manager=self._gui_manager, container=self._panel, anchors={'centerx':'centerx', 'top_target': self._field})
+        password_text=pygame_gui.elements.UILabel(pygame.rect.Rect(0,MEDIUM_ELEMENT_DIV,AUTO_SIZING,AUTO_SIZING), text="Insert a password (optional)", manager=self._gui_manager, container=self._panel, anchors={'centerx':'centerx', 'top_target': self._field})
         self._password_field=pygame_gui.elements.UITextEntryLine(pygame.rect.Rect(0,MEDIUM_ELEMENT_DIV,LARGE_BTN_WIDTH, LARGE_BTN_HEIGHT), manager=self._gui_manager, container=self._panel, placeholder_text="", anchors={'centerx':'centerx', 'top_target': password_text})
         self._create_lobby_button=pygame_gui.elements.UIButton(pygame.rect.Rect(0,MEDIUM_ELEMENT_DIV,LARGE_BTN_WIDTH, LARGE_BTN_HEIGHT), manager=self._gui_manager, container=self._panel, text="Create the new lobby!", anchors={'centerx':'centerx', 'top_target': self._password_field})
         self._create_lobby_button.disable()
@@ -514,7 +514,7 @@ class LoadingLobbyScreen(AbstractScreen):
         #Loading at constant speed
         if event.type==pygame.USEREVENT:
             self._current_progress=self._current_progress+self._step
-            if self._current_progress>=100 or self._current_progress<=2:
+            if self._current_progress>=100 or self._current_progress<=2: #At 1% there's a display error
                 self._step=-self._step #Inverts progress
             self._loading_bar.percent_full=self._current_progress
 
@@ -538,7 +538,7 @@ class LoadingLobbyScreen(AbstractScreen):
     def _create_loading_panel(self)->None:
         """Creates the panel containing the loading element"""
         self._loading_container=self._panel_handler.create_panel(self._screen_id, pygame.rect.Rect(0,0, 200, 200), anchors={'centerx':'centerx', 'centery': 'centery'}, enabled_even_for_dead=True)
-        self._loading_text=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, -1)), text="Loading the lobby...", manager=self._gui_manager, anchors={'centery': 'centery', 'centerx':'centerx'}, container=self._loading_container)
+        self._loading_text=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, AUTO_SIZING)), text="Loading the lobby...", manager=self._gui_manager, anchors={'centery': 'centery', 'centerx':'centerx'}, container=self._loading_container)
         self._loading_bar=pygame_gui.elements.UIStatusBar(pygame.rect.Rect(0,10, LOADING_BAR_WIDTH, LOADING_BAR_HEIGHT), manager=self._gui_manager, container=self._loading_container, anchors={'top_target': self._loading_text, 'centerx':'centerx'})
         self._current_progress=2 #For some reason if current progress is 1 there's a display error
         self._loading_bar.percent_full=self._current_progress
@@ -757,10 +757,10 @@ class WaitingLobbyScreen(AbstractScreen):
         label=None
         if length==0:
             #First element, absolute positioning inside the container
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=user.name, manager=self._gui_manager, anchors={}, container=self._user_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=user.name, manager=self._gui_manager, anchors={}, container=self._user_panel)
         else:
             #Second element, relative positioning (below previous label)
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=user.name, manager=self._gui_manager, anchors={'top_target': self._users_list[length-1][0]}, container=self._user_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=user.name, manager=self._gui_manager, anchors={'top_target': self._users_list[length-1][0]}, container=self._user_panel)
         self._users_list.insert(length, (label, user))
         #To calculate the horizontal width of the internal container
         #The horizontal scrollbar appears if the width of text inserted is bigger than the current size
@@ -862,7 +862,7 @@ class LoadingGameScreen(AbstractScreen):
         #Loading at constant speed
         if event.type==pygame.USEREVENT:
             self._current_progress=self._current_progress+self._step
-            if self._current_progress>=100 or self._current_progress<=2:
+            if self._current_progress>=100 or self._current_progress<=2: #At 1% there's a display error
                 self._step=-self._step #Inverts progress
             self._loading_bar.percent_full=self._current_progress
         
@@ -890,7 +890,7 @@ class LoadingGameScreen(AbstractScreen):
     def _create_loading_panel(self)->None:
         """Creates the panel containing the loading element"""
         self._loading_container=self._panel_handler.create_panel(self._screen_id, pygame.rect.Rect(0,0, 200, 200), anchors={'centerx':'centerx', 'centery': 'centery'}, enabled_even_for_dead=True)
-        self._loading_text=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, -1)), text="Starting the game...", manager=self._gui_manager, anchors={'centery': 'centery', 'centerx':'centerx'}, container=self._loading_container)
+        self._loading_text=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, AUTO_SIZING)), text="Starting the game...", manager=self._gui_manager, anchors={'centery': 'centery', 'centerx':'centerx'}, container=self._loading_container)
         self._loading_bar=pygame_gui.elements.UIStatusBar(pygame.rect.Rect(0,10, LOADING_BAR_WIDTH, LOADING_BAR_HEIGHT), manager=self._gui_manager, container=self._loading_container, anchors={'top_target': self._loading_text, 'centerx':'centerx'})
         self._current_progress=2 #For some reason if current progress is 1 there's a display error
         self._loading_bar.percent_full=self._current_progress
@@ -1033,10 +1033,10 @@ class DayVotingScreen(AbstractScreen):
         label=None
         if length==0:
             #First element, absolute positioning inside the container
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
         else:
             #Second element, relative positioning (below previous label)
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
         self._chat_messages.insert(length, label)
         #To calculate the horizontal width of the internal container
         #The horizontal scrollbar appears if the width of text inserted is bigger than the current size
@@ -1162,10 +1162,10 @@ class DayEndScreen(AbstractScreen):
         label=None
         if length==0:
             #First element, absolute positioning inside the container
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
         else:
             #Second element, relative positioning (below previous label)
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
         self._chat_messages.insert(length, label)
         #To calculate the horizontal width of the internal container
         #The horizontal scrollbar appears if the width of text inserted is bigger than the current size
@@ -1347,10 +1347,10 @@ class DayExecutionScreen(AbstractScreen):
         label=None
         if length==0:
             #First element, absolute positioning inside the container
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
         else:
             #Second element, relative positioning (below previous label)
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
         self._chat_messages.insert(length, label)
         #To calculate the horizontal width of the internal container
         #The horizontal scrollbar appears if the width of text inserted is bigger than the current size
@@ -1591,10 +1591,10 @@ class NightRoleScreen(AbstractScreen):
         label=None
         if length==0:
             #First element, absolute positioning inside the container
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={}, container=self._chat_panel)
         else:
             #Second element, relative positioning (below previous label)
-            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (-1, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
+            label=pygame_gui.elements.UILabel(relative_rect=pygame.Rect((0, 0), (AUTO_SIZING, MEDIUM_BTN_HEIGHT)), text=message, manager=self._gui_manager, anchors={'top_target': self._chat_messages[length-1]}, container=self._chat_panel) 
         self._chat_messages.insert(length, label)
         #To calculate the horizontal width of the internal container
         #The horizontal scrollbar appears if the width of text inserted is bigger than the current size
